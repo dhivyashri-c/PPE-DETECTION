@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login — PPE Monitor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  min-height:100vh;
+  background:#f4f6f9;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  font-size:14px;color:#1a1a2e;
+}
+
+.card{
+  background:#fff;
+  border-radius:8px;
+  box-shadow:0 2px 16px rgba(0,0,0,.10);
+  width:360px;
+  padding:40px 36px 36px;
+}
+
+.logo{
+  text-align:center;
+  margin-bottom:28px;
+}
+.logo h1{
+  font-size:18px;font-weight:700;color:#1a1a2e;margin-bottom:2px;
+}
+.logo p{
+  font-size:12px;color:#6b7280;
+}
+
+.divider{
+  border:none;border-top:1px solid #e5e7eb;margin:0 0 24px;
+}
+
+.field{margin-bottom:16px;}
+.field label{
+  display:block;font-size:12px;font-weight:600;
+  color:#374151;margin-bottom:6px;letter-spacing:.3px;
+}
+.field input{
+  width:100%;padding:9px 12px;
+  border:1px solid #d1d5db;border-radius:6px;
+  font-size:14px;color:#1a1a2e;
+  outline:none;transition:border-color .15s,box-shadow .15s;
+  background:#fafafa;
+}
+.field input:focus{
+  border-color:#1d6fe8;
+  box-shadow:0 0 0 3px rgba(29,111,232,.12);
+  background:#fff;
+}
+.field input::placeholder{color:#9ca3af;}
+
+.btn{
+  width:100%;padding:10px;
+  background:#1d6fe8;color:#fff;
+  border:none;border-radius:6px;
+  font-size:14px;font-weight:600;
+  cursor:pointer;margin-top:6px;
+  letter-spacing:.2px;
+  transition:background .15s;
+}
+.btn:hover{background:#1558c0;}
+.btn:active{background:#1248a8;}
+
+.error{
+  background:#fef2f2;color:#b91c1c;
+  border:1px solid #fca5a5;
+  border-radius:6px;padding:9px 12px;
+  font-size:12px;font-weight:500;
+  margin-bottom:16px;
+}
+
+.footer{
+  text-align:center;margin-top:20px;
+  font-size:11px;color:#9ca3af;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">
+    <h1>PPE Monitor</h1>
+    <p style="margin:4px 0 0; font-size:0.95rem; color:#aaa; letter-spacing:0.05em;">Safety Surveillance</p>
+  </div>
+
+  <hr class="divider"/>
+
+  {% if error %}
+  <div class="error">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/login">
+    <div class="field">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username"
+             placeholder="Enter your username" required autocomplete="username"/>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password"
+             placeholder="Enter your password" required autocomplete="current-password"/>
+    </div>
+    <button class="btn" type="submit">Login / Sign In</button>
+  </form>
+
+  <div class="footer">PPE Detection System &mdash; Authorized Access Only</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.pt
+helmet_model_cache/
+videos/
+*.mp4
+*.avi
+.DS_Store

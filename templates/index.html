@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PPE Monitor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f0f4f8;--white:#ffffff;
+  --blue:#1d6fe8;--blue-dark:#1558c0;--blue-light:#e8f0fd;--blue-mid:#dbeafe;
+  --green:#16a34a;--green-bg:#dcfce7;
+  --red:#dc2626;--red-bg:#fee2e2;
+  --yellow:#d97706;--yellow-bg:#fef3c7;
+  --purple:#7c3aed;--purple-bg:#ede9fe;
+  --text:#0f172a;--text2:#475569;--text3:#94a3b8;
+  --border:#e2e8f0;--border2:#cbd5e1;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.05);
+  --radius:10px;
+}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  font-size:13px;height:100vh;display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* ── TOPBAR ── */
+header{
+  height:56px;background:var(--blue);
+  display:flex;align-items:center;padding:0 20px;gap:16px;
+  flex-shrink:0;box-shadow:0 2px 8px rgba(29,111,232,.3);
+}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;}
+.brand-icon{width:32px;height:32px;background:rgba(255,255,255,.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.brand-title{font-weight:700;font-size:15px;}
+.brand-sub{font-size:11px;opacity:.75;margin-top:1px;}
+
+.header-stats{display:flex;gap:8px;margin-left:auto;}
+.hstat{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 14px;color:#fff;}
+.hstat-val{font-size:18px;font-weight:700;line-height:1;}
+.hstat-lbl{font-size:10px;opacity:.8;text-transform:uppercase;letter-spacing:.5px;}
+.hstat.green{background:rgba(22,163,74,.25);border-color:rgba(22,163,74,.4);}
+.hstat.red{background:rgba(220,38,38,.25);border-color:rgba(220,38,38,.4);}
+
+
+.btn-logout{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 12px;background:rgba(255,255,255,.15);
+  border:1px solid rgba(255,255,255,.3);border-radius:7px;
+  color:#fff;font-size:12px;font-weight:600;cursor:pointer;
+  text-decoration:none;transition:background .15s;
+}
+.btn-logout:hover{background:rgba(255,255,255,.25);}
+
+/* ── BODY ── */
+.layout{display:flex;flex:1;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:210px;flex-shrink:0;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;box-shadow:2px 0 8px rgba(0,0,0,.04);}
+.sidebar-head{padding:14px 14px 10px;border-bottom:1px solid var(--border);}
+.sidebar-head h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text2);}
+.sidebar-head p{font-size:11px;color:var(--text3);margin-top:2px;}
+.cam-list{flex:1;overflow-y:auto;padding:6px 0;}
+.cam-list::-webkit-scrollbar{width:3px;}
+.cam-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.cam-row{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;transition:background .12s;border-left:3px solid transparent;}
+.cam-row:hover{background:var(--blue-light);}
+.cam-row.selected{background:var(--blue-light);border-left-color:var(--blue);}
+.cam-row.alerting{background:var(--red-bg);border-left-color:var(--red);}
+.cam-dot{width:7px;height:7px;border-radius:50%;background:var(--border2);flex-shrink:0;transition:background .2s;}
+.cam-dot.live   {background:var(--green);}
+.cam-dot.http   {background:var(--purple);}
+.cam-dot.detect {background:var(--yellow);}
+.cam-dot.alert  {background:var(--red);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.cam-name{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);}
+.cam-nvr-tag{font-size:9px;font-weight:600;padding:1px 5px;background:var(--blue-mid);color:var(--blue);border-radius:4px;flex-shrink:0;}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+
+/* ── TOOLBAR ── */
+.toolbar{height:50px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 16px;flex-shrink:0;box-shadow:var(--shadow);}
+.toolbar-info{flex:1;font-size:12px;font-weight:500;color:var(--text2);}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s;white-space:nowrap;}
+.btn:hover{filter:brightness(.93);}
+.btn-blue  {background:var(--blue);color:#fff;}
+.btn-green {background:var(--green);color:#fff;}
+.btn-red   {background:var(--red);color:#fff;}
+.btn-yellow{background:var(--yellow);color:#fff;}
+.btn-outline{background:var(--white);color:var(--text2);border:1px solid var(--border2);}
+.btn-outline:hover{background:var(--bg);}
+.grid-btns{display:flex;gap:3px;}
+.gb{padding:5px 10px;background:var(--white);border:1px solid var(--border2);border-radius:6px;color:var(--text2);cursor:pointer;font-size:11px;font-weight:600;transition:all .12s;}
+.gb.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+.gb:hover:not(.active){background:var(--blue-light);border-color:var(--blue);}
+
+/* ── GRID ── */
+.grid-area{flex:1;overflow-y:auto;padding:14px;}
+.grid-area::-webkit-scrollbar{width:4px;}
+.grid-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.grid{display:grid;gap:12px;}
+.grid.g1{grid-template-columns:1fr;}
+.grid.g2{grid-template-columns:repeat(2,1fr);}
+.grid.g3{grid-template-columns:repeat(3,1fr);}
+.grid.g4{grid-template-columns:repeat(4,1fr);}
+
+/* ── TILE ── */
+.tile{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s;}
+.tile:hover{box-shadow:var(--shadow-md);}
+.tile.alerting{border-color:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.12);}
+.tile-video{position:relative;width:100%;padding-top:56.25%;background:#0f172a;}
+.tile-video img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;}
+.tile-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+.tile-ph-icon{font-size:32px;opacity:.2;}
+.tile-ph-name{font-size:12px;color:#64748b;}
+.tile-ph-ch{font-size:10px;color:#475569;}
+.tile-overlay{position:absolute;top:8px;right:8px;z-index:2;}
+
+/* tile footer */
+.tile-footer{border-top:1px solid var(--border);}
+.tile-info{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;}
+.tile-name{font-size:12px;font-weight:600;color:var(--text);}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px;}
+.badge-dot{width:5px;height:5px;border-radius:50%;}
+.b-offline {background:var(--bg);color:var(--text3);border:1px solid var(--border2);}
+.b-offline .badge-dot{background:var(--text3);}
+.b-live    {background:var(--green-bg);color:var(--green);border:1px solid rgba(22,163,74,.3);}
+.b-live    .badge-dot{background:var(--green);}
+.b-http    {background:var(--purple-bg);color:var(--purple);border:1px solid rgba(124,58,237,.3);}
+.b-http    .badge-dot{background:var(--purple);}
+.b-detect  {background:var(--yellow-bg);color:var(--yellow);border:1px solid rgba(217,119,6,.3);}
+.b-detect  .badge-dot{background:var(--yellow);}
+.b-alert   {background:var(--red-bg);color:var(--red);border:1px solid rgba(220,38,38,.3);animation:pulse .8s infinite;}
+.b-alert   .badge-dot{background:var(--red);}
+
+/* tile actions */
+.tile-actions{display:flex;gap:6px;padding:6px 12px;border-top:1px solid var(--border);}
+.ta{flex:1;padding:6px 0;border:none;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;transition:all .12s;}
+.ta:hover{filter:brightness(.92);}
+.ta-view   {background:var(--blue-light);color:var(--blue);}
+.ta-detect {background:var(--yellow-bg);color:var(--yellow);}
+.ta-stop   {background:var(--red-bg);color:var(--red);}
+.ta-fs     {background:var(--bg);color:var(--text2);border:1px solid var(--border2);}
+.ta-cfg    {background:var(--purple-bg);color:var(--purple);border:none;}
+
+/* detection type toggles inside tile */
+.detect-toggles{
+  display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px 8px;
+  border-top:1px solid var(--border);
+}
+.dtog{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 8px;border-radius:5px;font-size:10px;font-weight:600;
+  cursor:pointer;user-select:none;transition:all .12s;
+  border:1.5px solid var(--border2);background:var(--bg);color:var(--text2);
+}
+.dtog.on{border-color:currentColor;}
+.dtog[data-type="helmet"].on  {background:var(--blue-light);  color:var(--blue);  border-color:var(--blue);}
+.dtog[data-type="vest"].on    {background:var(--green-bg);    color:var(--green); border-color:var(--green);}
+.dtog[data-type="mask"].on    {background:var(--purple-bg);   color:var(--purple);border-color:var(--purple);}
+.dtog[data-type="gloves"].on  {background:var(--yellow-bg);   color:var(--yellow);border-color:var(--yellow);}
+.dtog[data-type="fire"].on    {background:var(--red-bg);      color:var(--red);   border-color:var(--red);}
+
+/* ── EMPTY STATE ── */
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;gap:12px;text-align:center;}
+.empty-icon{width:64px;height:64px;background:var(--blue-light);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;}
+.empty-title{font-size:15px;font-weight:700;color:var(--text);}
+.empty-sub{font-size:12px;color:var(--text2);max-width:260px;line-height:1.6;}
+
+/* ── ALERT PANEL ── */
+.alerts{width:270px;flex-shrink:0;background:var(--white);border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:-2px 0 8px rgba(0,0,0,.04);}
+.alerts-head{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.alerts-head h3{font-size:13px;font-weight:700;color:var(--text);}
+.alert-count{background:var(--red);color:#fff;border-radius:12px;padding:2px 8px;font-size:11px;font-weight:700;min-width:22px;text-align:center;}
+.alert-count.zero{background:var(--green);}
+.alerts-body{flex:1;overflow-y:auto;padding:10px;}
+.alerts-body::-webkit-scrollbar{width:3px;}
+.alerts-body::-webkit-scrollbar-thumb{background:var(--border2);}
+
+.alert-card{border-radius:8px;padding:10px 12px;margin-bottom:8px;border:1px solid rgba(220,38,38,.2);background:var(--red-bg);}
+.alert-card.fire  {background:#fff1f1;border-color:rgba(220,38,38,.4);}
+.alert-card.vest  {background:var(--green-bg);border-color:rgba(22,163,74,.3);}
+.alert-card.mask  {background:var(--purple-bg);border-color:rgba(124,58,237,.3);}
+.alert-card.gloves{background:var(--yellow-bg);border-color:rgba(217,119,6,.3);}
+.alert-card-top{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.alert-icon{width:22px;height:22px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;flex-shrink:0;}
+.alert-cam{font-weight:700;font-size:12px;color:var(--red);}
+.alert-detail{font-size:11px;color:var(--text2);line-height:1.5;}
+.alert-time{font-size:10px;color:var(--text3);margin-top:5px;display:flex;align-items:center;gap:4px;}
+
+.no-alerts{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;text-align:center;padding:20px;}
+.no-alerts-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--yellow-bg);}
+.no-alerts-icon.clear{background:var(--green-bg);}
+.no-alerts h4{font-size:13px;font-weight:600;color:var(--text);}
+.no-alerts p{font-size:11px;color:var(--text2);line-height:1.5;}
+
+/* ── MODALS ── */
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.8);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal.open{display:flex;}
+.modal-card{background:var(--white);border-radius:12px;overflow:hidden;box-shadow:0 25px 50px rgba(0,0,0,.3);max-width:92vw;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);}
+.modal-header h4{font-size:14px;font-weight:700;}
+.modal-close{width:28px;height:28px;background:var(--red-bg);border:none;border-radius:6px;color:var(--red);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
+.modal-body img{max-width:88vw;max-height:80vh;display:block;}
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-icon">&#128247;</div>
+    <div>
+      <div class="brand-title">PPE Monitor</div>
+      <div class="brand-sub">Live CCTV Monitoring</div>
+    </div>
+  </div>
+
+  <div class="header-stats">
+    <div class="hstat">
+      <div><div class="hstat-val" id="s-active">0</div><div class="hstat-lbl">Active</div></div>
+    </div>
+    <div class="hstat green">
+      <div><div class="hstat-val" id="s-helmet">0</div><div class="hstat-lbl">Compliant</div></div>
+    </div>
+    <div class="hstat red">
+      <div><div class="hstat-val" id="s-viol">0</div><div class="hstat-lbl">Violations</div></div>
+    </div>
+  </div>
+
+  <a href="/logout" class="btn-logout">&#x1F511; {{ user }} &nbsp;·&nbsp; Logout</a>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h3>&#128247; Cameras</h3>
+      <p>{{cameras|length}} total — click to select</p>
+    </div>
+    <div class="cam-list" id="cam-list">
+      {% for cam in cameras %}
+      <div class="cam-row" id="sr-{{cam.id}}" onclick="toggleCam('{{cam.id}}')">
+        <div class="cam-dot" id="dot-{{cam.id}}"></div>
+        <span class="cam-name" title="{{cam.name}}">{{cam.name}}</span>
+        <span class="cam-nvr-tag">N{{cam.nvr}}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="toolbar">
+      <span class="toolbar-info" id="tb-info">Select cameras from the sidebar to monitor</span>
+      <button class="btn btn-blue"   onclick="startSelected(false)">&#x1F4F9; View</button>
+      <button class="btn btn-yellow" onclick="startSelected(true)">&#x1F6E1; Detect PPE</button>
+      <button class="btn btn-red"    onclick="stopAll()">&#x23F9; Stop All</button>
+      <div class="grid-btns">
+        <button class="gb"        onclick="setGrid(1,this)">1</button>
+        <button class="gb active" onclick="setGrid(2,this)">2×2</button>
+        <button class="gb"        onclick="setGrid(3,this)">3×3</button>
+        <button class="gb"        onclick="setGrid(4,this)">4×4</button>
+      </div>
+    </div>
+
+    <div class="grid-area">
+      <div class="grid g2" id="grid">
+        <div class="empty">
+          <div class="empty-icon">&#128247;</div>
+          <div class="empty-title">No cameras selected</div>
+          <div class="empty-sub">Click any camera name on the left sidebar to add it to the monitoring grid.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ALERT PANEL -->
+  <aside class="alerts">
+    <div class="alerts-head">
+      <h3>&#9888; Violations</h3>
+      <span class="alert-count zero" id="a-count">0</span>
+    </div>
+    <div class="alerts-body" id="a-list">
+      <div class="no-alerts" id="no-alerts-box">
+        <div class="no-alerts-icon" id="no-alerts-icon">&#x1F6E1;</div>
+        <h4 id="no-alerts-title">Detection Off</h4>
+        <p id="no-alerts-msg">Click <strong>&#x1F6E1; Detect</strong> on a camera tile to start PPE monitoring.</p>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- FULLSCREEN MODAL -->
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h4 id="modal-title">Camera Feed</h4>
+      <button class="modal-close" onclick="closeModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body" style="position:relative;min-width:320px;min-height:180px;">
+      <img id="modal-img" src="" alt="" style="max-width:88vw;max-height:80vh;display:none;"/>
+      <div id="modal-loading" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:480px;height:270px;gap:12px;color:#64748b;">
+        <div style="font-size:32px;">&#128247;</div>
+        <div style="font-size:13px;font-weight:600;">Connecting to camera…</div>
+        <div style="font-size:11px;">Please wait</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CAMERAS    = {{ cameras | tojson }};
+const CAM_MAP    = Object.fromEntries(CAMERAS.map(c=>[c.id,c]));
+const selected   = new Set();
+const state      = {};   // {id: {active, detect}}
+const alerts     = [];
+const detectCfg  = {};  // {camera_id: {helmet,vest,mask,gloves,fire}}
+
+const VIOL_META = {
+  no_helmet: {icon:'⛑', label:'No Helmet',        cls:''},
+  no_vest:   {icon:'🦺', label:'No Safety Vest',   cls:'vest'},
+  no_mask:   {icon:'😷', label:'No Face Mask',      cls:'mask'},
+  no_gloves: {icon:'🧤', label:'No Safety Gloves',  cls:'gloves'},
+  fire:      {icon:'🔥', label:'Fire / Smoke',      cls:'fire'},
+};
+
+const DEFAULT_CFG = {helmet:true, vest:false, mask:false, gloves:false, fire:false};
+
+// ── Sidebar ───────────────────────────────────────────────────────────────
+function toggleCam(id) {
+  if (selected.has(id)) {
+    selected.delete(id);
+    document.getElementById(`sr-${id}`)?.classList.remove('selected');
+    removeTile(id);
+  } else {
+    if (selected.size >= 16) { alert('Maximum 16 cameras at once.'); return; }
+    selected.add(id);
+    document.getElementById(`sr-${id}`)?.classList.add('selected');
+    addTile(id);
+  }
+  syncToolbar();
+}
+
+function syncToolbar() {
+  const n = selected.size;
+  document.getElementById('tb-info').textContent =
+    n ? `${n} camera${n>1?'s':''} selected` : 'Select cameras from the sidebar to monitor';
+  document.getElementById('s-active').textContent =
+    Object.values(state).filter(s=>s.active).length;
+}
+
+// ── Tile ──────────────────────────────────────────────────────────────────
+function addTile(id) {
+  const grid = document.getElementById('grid');
+  const em = grid.querySelector('.empty');
+  if (em) em.remove();
+  const cam = CAM_MAP[id];
+  detectCfg[id] = Object.assign({}, DEFAULT_CFG);
+
+  const d = document.createElement('div');
+  d.className = 'tile'; d.id = `tile-${id}`;
+  d.innerHTML = `
+    <div class="tile-video" id="tv-${id}">
+      <img id="img-${id}" alt="${cam.name}"/>
+      <div class="tile-ph" id="ph-${id}">
+        <div class="tile-ph-icon">&#128247;</div>
+        <div class="tile-ph-name">${cam.name}</div>
+        <div class="tile-ph-ch">NVR${cam.nvr} · Channel ${cam.channel}</div>
+      </div>
+    </div>
+    <div class="tile-footer">
+      <div class="tile-info">
+        <span class="tile-name">${cam.name}</span>
+        <span class="badge b-offline" id="bdg-${id}">
+          <span class="badge-dot"></span>Offline
+        </span>
+      </div>
+      <!-- Detection type toggles -->
+      <div class="detect-toggles" id="dtog-${id}">
+        <div class="dtog on" data-cam="${id}" data-type="helmet"  onclick="toggleDetectType('${id}','helmet',this)"  title="Helmet check">⛑ Helmet</div>
+        <div class="dtog"    data-cam="${id}" data-type="vest"    onclick="toggleDetectType('${id}','vest',this)"    title="Safety vest check">🦺 Vest</div>
+        <div class="dtog"    data-cam="${id}" data-type="mask"    onclick="toggleDetectType('${id}','mask',this)"    title="Face mask check">😷 Mask</div>
+        <div class="dtog"    data-cam="${id}" data-type="gloves"  onclick="toggleDetectType('${id}','gloves',this)"  title="Gloves check">🧤 Gloves</div>
+        <div class="dtog"    data-cam="${id}" data-type="fire"    onclick="toggleDetectType('${id}','fire',this)"    title="Fire/smoke detection">🔥 Fire</div>
+      </div>
+      <div class="tile-actions">
+        <button class="ta ta-view"   onclick="startCam('${id}',false)">&#x1F4F9; View</button>
+        <button class="ta ta-detect" onclick="startCam('${id}',true)">&#x1F6E1; Detect</button>
+        <button class="ta ta-stop"   onclick="stopCam('${id}')">&#x23F9; Stop</button>
+        <button class="ta ta-fs"     onclick="openModal('${id}')">&#x26F6; Full</button>
+      </div>
+    </div>`;
+  grid.appendChild(d);
+  state[id] = {active:false, detect:false};
+}
+
+function removeTile(id) {
+  document.getElementById(`tile-${id}`)?.remove();
+  stopCam(id);
+  delete state[id];
+  delete detectCfg[id];
+  if (!selected.size) {
+    document.getElementById('grid').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">&#128247;</div>
+        <div class="empty-title">No cameras selected</div>
+        <div class="empty-sub">Click any camera name on the left sidebar to add it to the monitoring grid.</div>
+      </div>`;
+  }
+}
+
+// ── Detection type toggle ─────────────────────────────────────────────────
+function toggleDetectType(camId, type, el) {
+  if (!detectCfg[camId]) detectCfg[camId] = Object.assign({}, DEFAULT_CFG);
+  const newVal = !detectCfg[camId][type];
+  detectCfg[camId][type] = newVal;
+  el.classList.toggle('on', newVal);
+  // Push config to backend if stream is active
+  if (state[camId]?.active) {
+    fetch(`/api/cameras/${camId}/detect_config`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(detectCfg[camId]),
+    }).catch(()=>{});
+  }
+}
+
+// ── Start / Stop ──────────────────────────────────────────────────────────
+async function startCam(id, detect) {
+  const alreadyActive = state[id]?.active;
+  if (alreadyActive) {
+    await fetch(`/api/cameras/${id}/toggle_detect?detect=${detect}`, {method:'POST'});
+    if (detect) {
+      // also push current detect config
+      await fetch(`/api/cameras/${id}/detect_config`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(detectCfg[id] || DEFAULT_CFG),
+      });
+    }
+  } else {
+    await fetch(`/api/cameras/${id}/start?detect=${detect}`, {method:'POST'});
+    if (detect && detectCfg[id]) {
+      await fetch(`/api/cameras/${id}/detect_config`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(detectCfg[id]),
+      });
+    }
+    const img = document.getElementById(`img-${id}`);
+    const ph  = document.getElementById(`ph-${id}`);
+    img.src = `/stream/${id}?_=${Date.now()}`;
+    img.style.display = 'block';
+    ph.style.display  = 'none';
+  }
+  if (detect) {
+    setBadge(id, 'loading'); setDot(id, 'detect');
+    setTimeout(() => { if (state[id]?.detect) setBadge(id, 'detect'); }, 4000);
+  } else {
+    setBadge(id, 'live'); setDot(id, 'live');
+  }
+  if (state[id]) { state[id].active = true; state[id].detect = detect; }
+  syncToolbar(); updateAlertPanel();
+}
+
+async function stopCam(id) {
+  await fetch(`/api/cameras/${id}/stop`, {method:'POST'}).catch(()=>{});
+  const img = document.getElementById(`img-${id}`);
+  const ph  = document.getElementById(`ph-${id}`);
+  if (img) { img.style.display='none'; img.src=''; }
+  if (ph)  ph.style.display='flex';
+  setBadge(id,'offline'); setDot(id,'off');
+  if (state[id]) { state[id].active=false; state[id].detect=false; }
+  syncToolbar(); updateAlertPanel();
+}
+
+function startSelected(detect){ selected.forEach(id=>startCam(id,detect)); }
+function stopAll()             { selected.forEach(id=>stopCam(id)); }
+
+// ── Badge helpers ─────────────────────────────────────────────────────────
+const BADGE = {
+  offline: ['b-offline','Offline'],
+  live:    ['b-live','Live'],
+  http:    ['b-http','HTTP'],
+  loading: ['b-detect','Loading…'],
+  detect:  ['b-detect','Detecting'],
+  alert:   ['b-alert','&#9888; Alert'],
+};
+function setBadge(id, mode) {
+  const el = document.getElementById(`bdg-${id}`);
+  if (!el) return;
+  const [cls, txt] = BADGE[mode] || BADGE.offline;
+  el.className = `badge ${cls}`;
+  el.innerHTML = `<span class="badge-dot"></span>${txt}`;
+}
+function setDot(id, mode) {
+  const el = document.getElementById(`dot-${id}`);
+  if (!el) return;
+  el.className = 'cam-dot' + (mode !== 'off' ? ` ${mode}` : '');
+}
+
+// ── Grid ──────────────────────────────────────────────────────────────────
+function setGrid(n, btn) {
+  document.getElementById('grid').className = `grid g${n}`;
+  document.querySelectorAll('.gb').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+// ── Fullscreen modal ──────────────────────────────────────────────────────
+let _modalTimer = null, _modalCamId = null;
+function openModal(id) {
+  if (!state[id]?.active) startCam(id, false);
+  _modalCamId = id;
+  document.getElementById('modal-title').textContent = CAM_MAP[id]?.name || id;
+  const img = document.getElementById('modal-img');
+  img.src = ''; img.style.display='none';
+  document.getElementById('modal-loading').style.display='flex';
+  document.getElementById('modal').classList.add('open');
+  clearInterval(_modalTimer);
+  _refreshModalFrame();
+  _modalTimer = setInterval(_refreshModalFrame, 250);
+}
+function _refreshModalFrame() {
+  if (!_modalCamId) return;
+  fetch(`/snapshot/${_modalCamId}`)
+    .then(r => { if (!r.ok) throw new Error('no frame'); return r.blob(); })
+    .then(blob => {
+      const img = document.getElementById('modal-img');
+      const prev = img.src;
+      img.src = URL.createObjectURL(blob);
+      img.style.display='block';
+      document.getElementById('modal-loading').style.display='none';
+      if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+    }).catch(()=>{});
+}
+function closeModal() {
+  clearInterval(_modalTimer); _modalTimer=null; _modalCamId=null;
+  const img = document.getElementById('modal-img');
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  img.src=''; img.style.display='none';
+  document.getElementById('modal-loading').style.display='flex';
+  document.getElementById('modal').classList.remove('open');
+}
+
+// ── WebSocket alerts ──────────────────────────────────────────────────────
+let ws, wsR = 0;
+function connectWS() {
+  ws = new WebSocket(`ws://${location.host}/ws/alerts`);
+  ws.onopen = () => { wsR = 0; };
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'alert' && msg.violations?.length)
+      onViolations(msg.violations, msg.timestamp);
+  };
+  ws.onclose = () => { setTimeout(connectWS, Math.min(8000, 1000*(++wsR))); };
+}
+
+function onViolations(vlist, ts) {
+  vlist.forEach(v => alerts.unshift({...v, ts}));
+  if (alerts.length > 60) alerts.length = 60;
+  document.getElementById('s-viol').textContent = vlist.length;
+
+  const alertSet = new Set(
+    vlist.map(v => CAMERAS.find(c=>c.name===v.camera)?.id).filter(Boolean)
+  );
+  Object.keys(state).forEach(id => {
+    const on = alertSet.has(id);
+    document.getElementById(`tile-${id}`)?.classList.toggle('alerting', on);
+    document.getElementById(`sr-${id}`)?.classList.toggle('alerting', on);
+    if (on) { setBadge(id,'alert'); setDot(id,'alert'); }
+    else if (state[id]?.active) {
+      const m = state[id].detect ? 'detect' : 'live';
+      const b = document.getElementById(`bdg-${id}`);
+      if (b?.textContent.includes('Alert')) { setBadge(id,m); setDot(id,m); }
+    }
+  });
+  renderAlerts();
+}
+
+function updateAlertPanel() {
+  const anyDetecting = Object.values(state).some(s => s.active && s.detect);
+  const icon  = document.getElementById('no-alerts-icon');
+  const title = document.getElementById('no-alerts-title');
+  const msg   = document.getElementById('no-alerts-msg');
+  if (!icon) return;
+  if (!anyDetecting) {
+    icon.className='no-alerts-icon'; icon.textContent='🛡';
+    title.textContent='Detection Off';
+    msg.innerHTML='Click <strong>&#x1F6E1; Detect</strong> on a camera tile to start PPE monitoring.';
+  } else {
+    icon.className='no-alerts-icon clear'; icon.textContent='✓';
+    title.textContent='All Clear';
+    msg.textContent='Detection is active. No violations detected so far.';
+  }
+}
+
+function renderAlerts() {
+  const cnt = alerts.length;
+  const badge = document.getElementById('a-count');
+  badge.textContent = cnt;
+  badge.className = `alert-count${cnt ? '' : ' zero'}`;
+  const list = document.getElementById('a-list');
+  if (!cnt) { updateAlertPanel(); return; }
+  list.innerHTML = alerts.slice(0,40).map(v => {
+    const meta = VIOL_META[v.type] || {icon:'⚠️', label: v.label || v.type, cls:''};
+    return `
+      <div class="alert-card ${meta.cls}">
+        <div class="alert-card-top">
+          <div class="alert-icon">${meta.icon}</div>
+          <div class="alert-cam">${v.camera}</div>
+        </div>
+        <div class="alert-detail">
+          ${v.person_id >= 0 ? `Person ID <strong>${v.person_id}</strong> — ` : ''}${meta.label}
+        </div>
+        <div class="alert-time">&#128337; ${v.ts || ''}</div>
+      </div>`;
+  }).join('');
+}
+
+// ── Poll status ───────────────────────────────────────────────────────────
+async function pollStatus() {
+  for (const id of Object.keys(state)) {
+    if (!state[id]?.active) continue;
+    try {
+      const d = await fetch(`/api/cameras/${id}/status`).then(r=>r.json());
+      const b = document.getElementById(`bdg-${id}`);
+      if (!b || b.textContent.includes('Alert')) continue;
+      if (d.mode === 'http' && !state[id].detect) { setBadge(id,'http'); setDot(id,'http'); }
+    } catch(_) {}
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  connectWS();
+  setInterval(pollStatus, 5000);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal(); }
+  });
+});
+</script>
+</body>
+</html>
